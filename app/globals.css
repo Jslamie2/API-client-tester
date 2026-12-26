@@ -1,0 +1,270 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+.dark body {
+  background: #09090b;
+  color: #fafafa;
+}
+/* Pink backgrounds with burgundy text and accents. Values are RGB channels. */
+.pink {
+  --surface: 255 241 246;
+  --bar: 111 22 49;
+  --zinc-50: 252 220 232;
+  --zinc-100: 249 205 221;
+  --zinc-200: 241 180 203;
+  --zinc-400: 168 92 122;
+  --zinc-500: 122 56 82;
+  --zinc-900: 74 14 34;
+  --zinc-950: 66 12 31;
+  --slate-50: 255 247 250;
+  --slate-100: 251 217 230;
+  --slate-200: 241 180 203;
+  --slate-400: 168 92 122;
+  --slate-500: 122 56 82;
+  --slate-900: 74 14 34;
+  --blue-50: 253 226 236;
+  --blue-100: 248 196 215;
+  --blue-200: 236 160 189;
+  --blue-300: 226 128 166;
+  --blue-400: 190 60 110;
+  --blue-600: 143 29 68;
+  --blue-700: 120 22 55;
+}
+.pink body {
+  background: #fcdce8;
+  color: #420c1f;
+}
+.pink :is(input, select):focus {
+  box-shadow: 0 0 0 3px rgba(143, 29, 68, 0.3);
+}
+input,
+select,
+textarea {
+  outline: none;
+}
+input:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+main section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.client-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.collection-divider {
+  display: none;
+}
+@media (min-width: 768px) {
+  .client-layout {
+    grid-template-columns:
+      clamp(210px, var(--collection-width, 300px), 45%)
+      10px minmax(0, 1fr);
+    min-height: calc(100dvh - 190px);
+  }
+  .collection-divider {
+    display: grid;
+    place-items: center;
+    cursor: col-resize;
+    touch-action: none;
+    background: linear-gradient(
+      to right,
+      transparent 45%,
+      #a1a1aa88 45% 55%,
+      transparent 55%
+    );
+  }
+  .collection-divider::after {
+    content: "";
+    width: 4px;
+    height: 44px;
+    border-radius: 5px;
+    background: #a1a1aa;
+  }
+  .collection-divider:is(:hover, :focus-visible, :active)::after {
+    background: #2563eb;
+  }
+}
+
+.welcome {
+  display: grid;
+  grid-template-columns: 51% minmax(0, 1fr);
+  min-height: 100dvh;
+  color: white;
+  background:
+    radial-gradient(ellipse at 95% 0%, #430e24, transparent 45%), #0c090c;
+}
+.road-panel {
+  position: relative;
+  overflow: hidden;
+}
+.road-art {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.road-traveler {
+  offset-path: path(
+    "M-70 850 C80 620 410 843 454 655 S67 563 134 393 S584 460 543 189"
+  );
+  offset-distance: 56%;
+  animation: travel 8s ease-in-out infinite;
+}
+.road-streak {
+  animation: route 8s ease-in-out infinite;
+}
+.road-pin {
+  animation: bob 3s ease-in-out infinite;
+}
+.road-pulse {
+  transform-origin: 543px 189px;
+  animation: pulse-road 2.4s ease-out infinite;
+}
+@keyframes travel {
+  0% {
+    offset-distance: 0%;
+  }
+  90%,
+  100% {
+    offset-distance: 100%;
+  }
+}
+@keyframes route {
+  0% {
+    stroke-dashoffset: 170;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: -1448;
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes pulse-road {
+  to {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+@media (max-width: 850px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(175px, 31dvh, 330px) 1fr;
+  }
+  .road-art {
+    height: auto;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .road-art * {
+    animation: none;
+  }
+}
+
+/* Keep native inputs and the variable/JSON text overlays at the same scale. */
+@media (max-width: 767px) {
+  .api-workspace {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .api-workspace :is(input:not([type="checkbox"]), select, textarea) {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .api-workspace :is(button:not([aria-haspopup="dialog"]), summary, select, a) {
+    min-height: 42px;
+    touch-action: manipulation;
+  }
+  .api-workspace
+    :is(
+      button[title="Delete endpoint"],
+      button[title="Add endpoint"],
+      button[title="Delete collection or folder"],
+      button[aria-label^="Remove "]
+    ) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+  }
+  .api-workspace dialog {
+    max-height: 90dvh;
+    overscroll-behavior: contain;
+  }
+  .api-workspace :is(input, select, textarea, button) {
+    scroll-margin-top: 5rem;
+  }
+  .api-workspace .editor-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 0;
+    font-size: 13px;
+  }
+  .editor-tabs button:nth-child(n + 5) {
+    grid-column: span 2;
+  }
+  .editor-tabs button[aria-pressed="true"] {
+    background: #be185d0d;
+    border-radius: 0.5rem 0.5rem 0 0;
+  }
+}
+@media (max-width: 639px) {
+  .request-actions button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 40px;
+    padding: 0.5rem;
+    border: 1px solid #a1a1aa55;
+    border-radius: 0.8rem;
+    gap: 0.5rem 0.25rem;
+  }
+  .field-row input[type="checkbox"] {
+    width: 19px;
+    height: 19px;
+  }
+  .field-row .field-pair {
+    display: contents;
+  }
+  .field-pair > :last-child {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .field-row > button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+.field-shortcuts button {
+  min-height: 36px;
+  padding: 0 0.625rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 369px) {
+  .file-fields .field-pair > :first-child {
+    display: contents;
+  }
+  .file-fields .field-pair > :first-child > select {
+    grid-area: 1/2;
+  }
+  .file-fields .field-pair > :first-child > div {
+    grid-area: 2/1/3/-1;
+  }
+  .file-fields .field-pair > :last-child {
+    grid-row: 3;
+  }
+}

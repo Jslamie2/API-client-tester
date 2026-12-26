@@ -1,0 +1,16 @@
+{
+  "name": "DashWisely API Tester",
+  "short_name": "DashWisely Tester",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#7f1d3a",
+  "icons": [
+    {
+      "src": "/logo.jpeg",
+      "sizes": "360x360",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
