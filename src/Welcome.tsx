@@ -164,7 +164,9 @@ export default function Welcome() {
           ? "Setup expired or was completed in another tab. Return to sign in to try again."
           : res.status === 403
             ? "Username not recognized. Check the spelling and capitalization."
-            : "Unable to sign in. Please try again.",
+            : res.status === 503
+              ? "Sign-in is not set up. The server has no DW_ALLOWED_USERNAMES value."
+              : "Unable to sign in. Please try again.",
       );
     } catch {
       setError("Unable to connect. Please try again.");

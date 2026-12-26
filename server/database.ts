@@ -23,13 +23,15 @@ export const cookieName = "dw_session";
 export const lifetime = 8 * 3600;
 const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
+function allowedUsers() {
+  return (process.env.DW_ALLOWED_USERNAMES ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+export const hasAllowedUsers = () => allowedUsers().length > 0;
 export function isAllowedUser(username: string) {
-  return (
-    !!username &&
-    (process.env.DW_ALLOWED_USERNAMES ?? "")
-      .split(",")
-      .some((entry) => entry.trim() === username)
-  );
+  return allowedUsers().includes(username);
 }
 
 export async function ownerForLogin(name: string) {

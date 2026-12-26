@@ -26,7 +26,9 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
         }),
       );
     delete process.env.DW_ALLOWED_USERNAMES;
-    assert.equal((await login("TesterA")).status, 403);
+    assert.equal((await login("TesterA")).status, 503);
+    process.env.DW_ALLOWED_USERNAMES = " , ";
+    assert.equal((await login("TesterA")).status, 503);
     process.env.DW_ALLOWED_USERNAMES = "TesterA, TesterB, ";
     assert.equal((await login("")).status, 403);
     assert.equal((await login("testera")).status, 403);

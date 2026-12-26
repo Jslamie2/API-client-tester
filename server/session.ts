@@ -1,5 +1,6 @@
 import {
   activeSession,
+  hasAllowedUsers,
   recordActivity,
   issueSession,
   ownerForLogin,
@@ -33,6 +34,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return new Response(null, { status: 415 });
+  // Tell a missing setting apart from a wrong username.
+  if (!hasAllowedUsers()) return new Response(null, { status: 503 });
   const body = await request.json().catch(() => null);
   const username =
     typeof body?.username === "string" ? body.username.trim() : "";
