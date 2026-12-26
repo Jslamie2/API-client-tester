@@ -170,11 +170,11 @@ test("SQLite restores saved data, shares one workspace and rejects stale updates
             },
           }),
         );
-      Date.now = () => start + 9 * 60000;
-      assert.equal((await touch()).status, 204);
-      Date.now = () => start + 19 * 60000 - 1;
-      assert.equal((await GET(req)).status, 200);
       Date.now = () => start + 19 * 60000;
+      assert.equal((await touch()).status, 204);
+      Date.now = () => start + 39 * 60000 - 1;
+      assert.equal((await GET(req)).status, 200);
+      Date.now = () => start + 39 * 60000;
       assert.equal((await GET(req)).status, 401);
       assert.equal((await touch()).status, 401);
     } finally {

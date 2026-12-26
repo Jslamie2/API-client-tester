@@ -54,7 +54,7 @@ At http://localhost:3000, enter the original name from the server allowlist. The
 
 Keep initial setup restricted to trusted users. Anyone who knows an unclaimed original name can complete its setup. Each generated username grants access by itself. Use HTTPS outside localhost. Keep the original account names in the server allowlist after setup. Removing one blocks its generated names and sessions. If all five names are lost, an administrator can remove the old account name and provision a new, private initial name in the environment.
 
-The tester and workspace API require an active session. After 10 minutes without interaction, the tester signs out and returns to the welcome page. Activity in any tester tab resets the timer. Background requests do not count. Sessions still end after eight hours. **Home** ends the session. Everyone who can sign in shares one workspace.
+The tester and workspace API require an active session. After 20 minutes without interaction, the tester signs out and returns to the welcome page. Activity in any tab of the app resets the timer. Background requests do not count. Sessions still end after eight hours. **Home** opens the welcome page and keeps you signed in. Choose **Dashboard** there to return. **Sign out** ends the session in every tab. Everyone who can sign in shares one workspace.
 
 ## Manage collections
 
@@ -75,7 +75,7 @@ Choose **Edit documentation** in either tab to save an overview, setup steps, ch
 1. On HTTPS or localhost, set `base_url=https://agentic-backend.fly.dev/web/v1`. Enter the Web API bearer token in **Auth** or supply the imported **access_token**. An explicit Authorization header takes precedence.
 2. Open **Subscribe browser → Body → Generate Browser Subscription** and allow notifications. If permission was denied, re-enable notifications in the browser site settings. The tester registers `/sw.js` and retrieves `public_key` from the authenticated Web API VAPID endpoint. It reuses a matching, unexpired subscription or creates one with the native Push API. No private VAPID key is needed.
 3. Review the populated JSON privately. The device ID and public key are reusable variables. The browser supplies `push_endpoint`, `push_p256dh` and `push_auth` at runtime. Saved collection templates and copied cURL retain placeholders. Avoid sharing screenshots of the populated editor.
-4. Click **Send**. Only HTTP 200 confirms registration. Check the returned device ID. Keep the tester open. Submit a single or simultaneous offer with the same device ID, choose the screenshot files and supply decimal latitude and longitude. Compare the returned job ID with **Notification history**. The panel holds up to 50 messages in this tab. Local tests do not prove backend delivery.
+4. Click **Send**. Only HTTP 200 confirms registration. Check the returned device ID. Keep the tester open. Submit a single or simultaneous offer with the same device ID, choose the screenshot files and supply decimal latitude and longitude. Compare the returned job ID with **Notification history**. The panel holds up to 50 messages in this tab. Local tests do not prove backend delivery. Notifications ask the device to vibrate, which works in Chrome on Android if the phone's notification settings allow it. Computers, iPhones and Firefox do not vibrate. A short sound also plays if the tester is open and signed in, once you have clicked or typed on the page.
 5. **Reset Browser Subscription** sends an authenticated DELETE to the Web API unsubscribe endpoint with the device ID, then unsubscribes the browser. It keeps the device ID. Reset affects push delivery for this browser origin. Use it before switching VAPID keys. Sending the imported unsubscribe request alone does not unsubscribe the browser.
 
 In documentation, **Try it** uses temporary request edits. Variable values and the Auth token are saved to the workspace. Browser permissions, service worker registration, actual subscriptions and requests to the server have real effects.
@@ -100,7 +100,7 @@ Everyone who signs in sees and edits the same collections, variables and tokens.
 - If one person deletes a request while another edits it, the edited request is kept.
 - The browser stores only edits that have not reached the database yet, the last opened request and an unsaved new draft. If the server is unreachable, edits wait in the browser and are sent when it returns.
 - Workspaces saved by earlier versions are combined the first time someone opens the tester. The originals stay in the database with IDs that start with `old:`.
-- `device_id` is shared too. Browser push replaces the subscription of the last browser that used the same ID.
+- The value of `device_id` is the exception. Each browser keeps its own, so several people and devices can receive push notifications at once.
 
 A workspace is limited to 8 MiB per SQLite save, or 1.9 MB on Cloudflare. Environment values, tokens, headers and bodies are saved as plain text in SQLite, and every signed-in user can read them. Attached files, responses and history are excluded.
 

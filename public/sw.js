@@ -21,6 +21,8 @@ self.addEventListener("push", (event) => {
         data: payload.data || {},
         icon: "/logo.jpeg",
         badge: "/logo.jpeg",
+        // Only phones that support it vibrate. Others ignore this.
+        vibrate: [200, 100, 200],
       }),
       self.clients
         .matchAll({ type: "window", includeUncontrolled: true })

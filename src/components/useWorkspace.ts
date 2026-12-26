@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { idbGet, idbSet } from "./shared";
 import type { Draft } from "../../lib/client";
+import {
+  rememberDevice,
+  withOwnDevice,
+  withoutDevice,
+} from "../../lib/deviceId";
 import { mergeWorkspace, withIds, type Snapshot } from "../../lib/merge";
 
 type Remote = Snapshot & { revision: number };
@@ -21,6 +26,10 @@ const pick = ({ env, imports, paths }: Snapshot): Snapshot => ({
   env,
   imports,
   paths: paths ?? [],
+});
+const fromServer = (remote: Remote): Snapshot => ({
+  ...pick(remote),
+  env: withOwnDevice(remote.env),
 });
 
 class SignedOut extends Error {}
@@ -87,14 +96,18 @@ export function useWorkspace(legacyEnvironment: string) {
         const current = shown.current;
         const response = await call({
           method: "PUT",
-          body: JSON.stringify({ ...current, revision: revision.current }),
+          body: JSON.stringify({
+            ...current,
+            env: withoutDevice(current.env),
+            revision: revision.current,
+          }),
         });
         if (response.status === 409) {
           // Someone else saved first. Combine both and save the result.
           const latest = await call();
           const remote: Remote | null = latest.ok ? await latest.json() : null;
           if (!remote) throw Error();
-          const next = pick(remote);
+          const next = fromServer(remote);
           const merged = mergeWorkspace(base.current, shown.current, next);
           revision.current = remote.revision;
           base.current = next;
@@ -142,7 +155,7 @@ export function useWorkspace(legacyEnvironment: string) {
       const pending: Pending | null = await idbGet(unsaved).catch(() => null);
       const old: Pending | null = await idbGet(oldCopy).catch(() => null);
       if (!active) return;
-      const saved = remote ? pick(remote) : empty;
+      const saved = remote ? fromServer(remote) : empty;
       let view = saved;
       if (pending) view = mergeWorkspace(pending.base, pick(pending), view);
       // Earlier versions kept a full copy here. Only unsaved edits matter now.
@@ -155,7 +168,11 @@ export function useWorkspace(legacyEnvironment: string) {
           },
           view,
         );
-      view = { ...view, imports: withIds(view.imports) };
+      view = {
+        ...view,
+        env: withOwnDevice(view.env),
+        imports: withIds(view.imports),
+      };
       revision.current = remote?.revision ?? 0;
       base.current = saved;
       shown.current = view;
@@ -212,7 +229,7 @@ export function useWorkspace(legacyEnvironment: string) {
         if (dirty.current || saving.current || revision.current !== known)
           return;
         if (remote) {
-          const next = pick(remote);
+          const next = fromServer(remote);
           revision.current = remote.revision;
           base.current = next;
           show(next);
@@ -248,6 +265,7 @@ export function useWorkspace(legacyEnvironment: string) {
     const last = shown.current;
     if (last.env === env && last.imports === imports && last.paths === paths)
       return;
+    rememberDevice(last.env, env);
     shown.current = { env, imports, paths };
     dirty.current = true;
     setStatus("Saving…");

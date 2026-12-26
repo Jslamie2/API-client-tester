@@ -1,5 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Copy, Check, ArrowRight, UserRound, LockKeyhole } from "lucide-react";
+import type { SessionTiming } from "../lib/sessionTiming";
+import { useIdleTimeout } from "./components/useIdleTimeout";
+import { useSignOut } from "./components/useSignOut";
 
 function Road() {
   return (
@@ -114,7 +117,51 @@ function Road() {
     </svg>
   );
 }
+// Shown instead of the sign-in form while the session is active. When it ends,
+// the page reloads and shows the form again.
+function SignedIn({ timing }: { timing: SessionTiming }) {
+  useIdleTimeout(timing);
+  const { signOut, failed } = useSignOut();
+  return (
+    <>
+      <p className="mb-8 mt-5 text-zinc-300">You’re signed in.</p>
+      <a
+        href="/tester"
+        className="flex w-full items-center justify-between rounded-xl bg-[#ffa0c7] px-5 py-4 font-bold text-black transition hover:bg-pink-200"
+      >
+        Dashboard
+        <ArrowRight size={20} />
+      </a>
+      <button
+        type="button"
+        className="mt-5 text-sm text-zinc-300 underline"
+        onClick={signOut}
+      >
+        Sign out
+      </button>
+      {failed && (
+        <p role="alert" className="mt-4 text-sm text-pink-200">
+          Sign out failed. Check the connection and try again.
+        </p>
+      )}
+    </>
+  );
+}
 export default function Welcome() {
+  // undefined while checking, null when signed out.
+  const [session, setSession] = useState<SessionTiming | null>();
+  useEffect(() => {
+    let active = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then((timing) => {
+        if (active) setSession(timing);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [setup, setSetup] = useState<{
     names: string[];
     setupId: string;
@@ -279,46 +326,56 @@ export default function Welcome() {
                 <br />
                 <span className="text-[#ff9ac4]">Endpoint Tester</span>
               </h1>
-              <p className="mb-8 mt-5 text-zinc-300">
-                Enter your username to open the API workspace.
-              </p>
-              <form onSubmit={enter}>
-                <label
-                  className="block text-sm font-semibold"
-                  htmlFor="username"
-                >
-                  Username
-                </label>
-                <div className="relative mb-4 mt-2">
-                  <UserRound
-                    size={20}
-                    className="absolute left-4 top-4 text-pink-200"
-                  />
-                  <input
-                    required
-                    id="username"
-                    name="username"
-                    type="password"
-                    autoComplete="current-password"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    placeholder="Your username"
-                    className="h-[52px] w-full rounded-xl border border-white/20 bg-white/5 pl-12 pr-4 text-white placeholder:text-zinc-500 focus:border-pink-300"
-                  />
-                </div>
-                {error && (
-                  <p role="alert" className="mb-4 text-sm text-pink-200">
-                    {error}
+              {session === undefined ? (
+                <p role="status" className="mt-5 text-zinc-300">
+                  Loading…
+                </p>
+              ) : session ? (
+                <SignedIn timing={session} />
+              ) : (
+                <>
+                  <p className="mb-8 mt-5 text-zinc-300">
+                    Enter your username to open the API workspace.
                   </p>
-                )}
-                <button
-                  disabled={loading}
-                  className="flex w-full items-center justify-between rounded-xl bg-[#ffa0c7] px-5 py-4 font-bold text-black transition hover:bg-pink-200 disabled:opacity-60"
-                >
-                  {loading ? "Opening…" : "Open tester"}
-                  <ArrowRight size={20} />
-                </button>
-              </form>
+                  <form onSubmit={enter}>
+                    <label
+                      className="block text-sm font-semibold"
+                      htmlFor="username"
+                    >
+                      Username
+                    </label>
+                    <div className="relative mb-4 mt-2">
+                      <UserRound
+                        size={20}
+                        className="absolute left-4 top-4 text-pink-200"
+                      />
+                      <input
+                        required
+                        id="username"
+                        name="username"
+                        type="password"
+                        autoComplete="current-password"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder="Your username"
+                        className="h-[52px] w-full rounded-xl border border-white/20 bg-white/5 pl-12 pr-4 text-white placeholder:text-zinc-500 focus:border-pink-300"
+                      />
+                    </div>
+                    {error && (
+                      <p role="alert" className="mb-4 text-sm text-pink-200">
+                        {error}
+                      </p>
+                    )}
+                    <button
+                      disabled={loading}
+                      className="flex w-full items-center justify-between rounded-xl bg-[#ffa0c7] px-5 py-4 font-bold text-black transition hover:bg-pink-200 disabled:opacity-60"
+                    >
+                      {loading ? "Opening…" : "Open tester"}
+                      <ArrowRight size={20} />
+                    </button>
+                  </form>
+                </>
+              )}
             </>
           )}
         </div>

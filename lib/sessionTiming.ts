@@ -1,4 +1,4 @@
-export const idleTimeoutMs = 10 * 60 * 1000;
+export const idleTimeoutMs = 20 * 60 * 1000;
 export type SessionTiming = {
   expires: number;
   remainingMs: number;

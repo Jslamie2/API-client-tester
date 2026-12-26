@@ -1,9 +1,11 @@
 import { useIdleTimeout } from "./useIdleTimeout";
+import { usePushSound } from "./usePushSound";
+import { useSignOut } from "./useSignOut";
 import type { SessionTiming } from "../../lib/sessionTiming";
 import type { DocsLocation } from "./Documentation";
 import PostmanLike from "./PostmanLike";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { Home, Palette } from "lucide-react";
+import { Home, LogOut, Palette } from "lucide-react";
 
 // Only used to identify the previous, unedited IndexedDB defaults.
 const API = "https://agentic-backend.fly.dev/web/v1";
@@ -20,30 +22,14 @@ export default function Tester({
   docs?: DocsLocation;
 }) {
   useIdleTimeout(timing);
-  const [error, setError] = useState(false);
-  async function home() {
-    try {
-      const response = await fetch("/api/session", { method: "DELETE" });
-      if (!response.ok) throw Error();
-      localStorage.setItem("dw-signed-out", String(Date.now()));
-      location.replace("/");
-    } catch {
-      setError(true);
-    }
-  }
+  usePushSound();
+  const { signOut, failed } = useSignOut();
   useEffect(() => {
-    function sync(e: StorageEvent) {
-      if (e.key === "dw-signed-out") location.replace("/");
-    }
     function restore(e: PageTransitionEvent) {
       if (e.persisted) location.reload();
     }
-    window.addEventListener("storage", sync);
     window.addEventListener("pageshow", restore);
-    return () => {
-      window.removeEventListener("storage", sync);
-      window.removeEventListener("pageshow", restore);
-    };
+    return () => window.removeEventListener("pageshow", restore);
   }, []);
   const [theme, setTheme] = useState<Theme>("light");
   useLayoutEffect(() => {
@@ -85,12 +71,21 @@ export default function Tester({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button
-              onClick={home}
+            <a
+              href="/"
               className="flex items-center gap-2 rounded-xl bg-dw-burgundy px-2 sm:px-3 py-2 text-sm font-semibold text-white"
             >
               <Home size={16} />
               Home
+            </a>
+            <button
+              onClick={signOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex items-center gap-2 rounded-xl bg-zinc-100 px-2 sm:px-3 py-2 text-sm font-semibold dark:bg-zinc-800"
+            >
+              <LogOut size={16} aria-hidden="true" />
+              <span className="hidden sm:inline">Sign out</span>
             </button>
             <label className="flex items-center gap-1 rounded-xl bg-zinc-100 pl-2 text-sm font-semibold dark:bg-zinc-800">
               <Palette className="shrink-0" size={16} aria-hidden="true" />
@@ -109,7 +104,7 @@ export default function Tester({
             </label>
           </div>
         </div>
-        {error && (
+        {failed && (
           <p role="alert">
             Sign out failed. Check the connection and try again.
           </p>
