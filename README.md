@@ -46,7 +46,7 @@ Cloudflare builds and publishes the app from this GitHub repository after each p
 4. After the first deployment, open the Worker's **Settings > Variables and Secrets**. Add a secret named `DW_ALLOWED_USERNAMES` with a private name that is hard to guess. Nobody can sign in until it is set.
 5. Open the Worker's address and enter that name to start the first sign-in below.
 
-Do not rename or remove `Store` in `wrangler.jsonc`, and do not delete the Worker, or the hosted data is lost. A hosted workspace is limited to 1.9 MB. Add the new address to the CORS allowlist of each API you test. Run `npm run cloudflare:preview` to test the Worker locally with separate data.
+Do not rename or remove `Store` in `wrangler.jsonc`, and do not delete the Worker, or the hosted data is lost. A hosted workspace is limited to 1.9 MB. Run `npm run cloudflare:preview` to test the Worker locally with separate data.
 
 ## First sign-in
 
@@ -103,7 +103,7 @@ Existing IndexedDB data migrates on first load. IndexedDB remains a fallback whe
 5. Paste the session token in the client’s **Auth** tab. It is saved as the `token` variable. The client supplies Bearer authorization unless you set an Authorization header yourself. Use `{{token}}` for explicit references. When a session token is present, confirm the destination before sending. Clear the token for unauthenticated requests.
 6. Edit headers and body, then select **Send**. Edit query parameters, headers, and form data in rows. Uncheck a row to skip it. Postman scripts are skipped. GET and HEAD omit the body. The response, elapsed time and session history appear below the editor. The Auth field masks the token. Treat responses as sensitive. The documentation preview hides common credential fields.
 
-**Import cURL** accepts pasted commands with a URL, -X, -H and -d, --data or --data-raw. Tokens in a pasted cURL or imported collection are saved as variables named after their field, or `token` for Bearer values. A token that differs from the saved variable stays in the request. **Copy cURL** uses a token placeholder. Requests run directly in the browser and are subject to CORS and browser header restrictions.
+**Import cURL** accepts pasted commands with a URL, -X, -H and -d, --data or --data-raw. Tokens in a pasted cURL or imported collection are saved as variables named after their field, or `token` for Bearer values. A token that differs from the saved variable stays in the request. **Copy cURL** uses a token placeholder. Requests go through the app's server, so the APIs you test do not need CORS settings for this site. The server passes along the URL, headers (including tokens) and body, and does not store or log them. Request bodies are limited to 25 MB, and redirects are shown instead of followed. Local addresses such as `localhost` are called directly by your browser and still need CORS.
 
 Every `{{name}}` used in a request is added to **Environment** when you leave the field, with an empty value until you set one. `{{token}}` is the Auth tab token. Another name ending in `token` uses its own saved value, or the Auth token if it has none.
 

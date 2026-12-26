@@ -6,6 +6,7 @@ import {
 } from "node:http";
 import { extname, join, sep } from "node:path";
 import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { handleApi } from "./routes.ts";
 import "./sqlite.ts";
 
@@ -31,7 +32,15 @@ async function api(url: URL, req: IncomingMessage, res: ServerResponse) {
   };
   const response = await handleApi(new Request(url, init));
   res.writeHead(response.status, Object.fromEntries(response.headers));
-  res.end(Buffer.from(await response.arrayBuffer()));
+  if (!response.body) {
+    res.end();
+    return;
+  }
+  // Stream the reply. Either side may close early, for example a live stream.
+  await pipeline(
+    Readable.fromWeb(response.body as import("node:stream/web").ReadableStream),
+    res,
+  ).catch(() => res.destroy());
 }
 
 const types: Record<string, string> = {

@@ -1,4 +1,6 @@
 import { useDatabase } from "./database.ts";
+import { relayPath } from "../lib/relay.ts";
+import { relay } from "./relay.ts";
 import { handleApi } from "./routes.ts";
 import { schema } from "./schema.ts";
 
@@ -39,7 +41,17 @@ export class Store {
 
 // Runs for /api/ only. Cloudflare serves the built app from dist by itself.
 export default {
-  fetch(request: Request, env: Env) {
-    return env.STORE.getByName("main").fetch(request);
+  async fetch(request: Request, env: Env) {
+    const store = env.STORE.getByName("main");
+    const { origin, pathname } = new URL(request.url);
+    if (pathname !== relayPath || request.method !== "POST")
+      return store.fetch(request);
+    // Only the session check needs the database. Long replies stay outside it.
+    const session = await store.fetch(
+      new Request(origin + "/api/session", {
+        headers: { cookie: request.headers.get("cookie") ?? "" },
+      }),
+    );
+    return session.ok ? relay(request) : new Response(null, { status: 401 });
   },
 };

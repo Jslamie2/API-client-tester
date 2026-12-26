@@ -32,6 +32,7 @@ import { SplitWorkspace } from "./CollectionDivider";
 import { Rows, BodyEditor, readImage } from "./RequestEditors";
 import { useRef, useState, useLayoutEffect } from "react";
 import { Braces, Copy, Plus, Search, Send, Upload, Trash2 } from "lucide-react";
+import { RelayError, sendRequest } from "../../lib/relay";
 import { Btn, Card } from "./shared";
 import {
   missingVariables,
@@ -602,7 +603,7 @@ export default function PostmanLike({
     setResult(undefined);
     const start = performance.now();
     try {
-      const res = await fetch(url, { ...init, redirect: "error" });
+      const res = await sendRequest(url, init, location.origin);
       outcome.status = res.status;
       push.sent(res.status, url, init);
       const text =
@@ -616,9 +617,11 @@ export default function PostmanLike({
         data = JSON.parse(text);
       } catch {}
       outcome.res = docs || push.visible ? protectedPreview(data, token) : data;
-    } catch {
+    } catch (error) {
       outcome.err =
-        "Request failed. Check the URL, network, redirects and CORS.";
+        error instanceof RelayError
+          ? error.message
+          : "Request failed. Check the URL and network. Local addresses also need CORS.";
     }
     outcome.ms = Math.round(performance.now() - start);
     setBusy(false);
