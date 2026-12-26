@@ -41,7 +41,7 @@ The new computer starts with an empty workspace. Collections, variables and toke
 Cloudflare builds and publishes the app from this GitHub repository after each push. Its SQLite database lives in a Durable Object, which Cloudflare creates automatically. It is separate from `data/dashwisely.sqlite` on your computer, and the two do not sync. Use a Worker, not Cloudflare Pages, which cannot run this setup.
 
 1. In the Cloudflare dashboard, open **Workers & Pages**, create an application, and import this repository as a **Worker**.
-2. Name it `dashwisely-api-tester`, to match `wrangler.jsonc`.
+2. Name it `api-client-tester`, to match `wrangler.jsonc`.
 3. Set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
 4. After the first deployment, open the Worker's **Settings > Variables and Secrets**. Add a secret named `DW_ALLOWED_USERNAMES` with a private name that is hard to guess. Nobody can sign in until it is set.
 5. Open the Worker's address and enter that name to start the first sign-in below.

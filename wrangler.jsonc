@@ -1,10 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "dashwisely-api-tester",
+  "name": "api-client-tester",
   "main": "server/worker.ts",
   "compatibility_date": "2026-08-04",
   "compatibility_flags": ["nodejs_compat"],
-  // Publish at https://dashwisely-api-tester.<your-subdomain>.workers.dev
+  // Publish at https://api-client-tester.<your-subdomain>.workers.dev
   "workers_dev": true,
   // Keep variables set in the Cloudflare dashboard when deploying.
   "keep_vars": true,
