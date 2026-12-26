@@ -1,4 +1,3 @@
-"use client";
 import { useState, type FormEvent } from "react";
 import { Copy, Check, ArrowRight, UserRound, LockKeyhole } from "lucide-react";
 

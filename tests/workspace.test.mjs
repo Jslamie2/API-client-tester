@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { activeSession, sessionId } from "../lib/server.ts";
-import { POST, DELETE, PATCH } from "../app/api/session/route.ts";
-import { GET, PUT } from "../app/api/workspace/route.ts";
+import { activeSession, sessionId } from "../server/database.ts";
+import { POST, DELETE, PATCH } from "../server/session.ts";
+import { GET, PUT } from "../server/workspace.ts";
 
 test("SQLite restores saved data, isolates workspaces and rejects stale updates", async () => {
   const cwd = process.cwd();
@@ -98,7 +98,7 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
     assert.equal((await save(1, "id=stale")).status, 409);
     assert.equal((await save(0, "id=stale")).status, 409);
     assert.equal(await GET(read(crypto.randomUUID())).json(), null);
-    const reopened = await import("../app/api/workspace/route.ts?reopen");
+    const reopened = await import("../server/workspace.ts?reopen");
     assert.deepEqual(await reopened.GET(read()).json(), {
       env: "id=2",
       revision: 2,

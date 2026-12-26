@@ -1,4 +1,4 @@
-import { idleTimeoutMs } from "./sessionTiming.ts";
+import { idleTimeoutMs } from "../lib/sessionTiming.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";

@@ -1,5 +1,4 @@
-import { database, sessionId, activeSession } from "../../../lib/server.ts";
-export const runtime = "nodejs";
+import { database, sessionId, activeSession } from "./database.ts";
 // Keep the random workspace key out of URLs and access logs.
 function workspace(request: Request) {
   const key = request.headers.get("x-workspace");

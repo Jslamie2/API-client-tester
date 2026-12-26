@@ -1,4 +1,3 @@
-"use client";
 import { useIdleTimeout } from "./useIdleTimeout";
 import type { SessionTiming } from "../../lib/sessionTiming";
 import type { DocsLocation } from "./Documentation";
@@ -7,12 +6,8 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Home, Palette } from "lucide-react";
 
 // Only used to identify the previous, unedited IndexedDB defaults.
-const API = (
-  process.env.NEXT_PUBLIC_API_URL || "https://agentic-backend.fly.dev/web/v1"
-).replace(/\/$/, "");
-const AUTH =
-  process.env.NEXT_PUBLIC_AUTH_URL ||
-  "https://community-backend.fly.dev/api/v1/user/me";
+const API = "https://agentic-backend.fly.dev/web/v1";
+const AUTH = "https://community-backend.fly.dev/api/v1/user/me";
 const themes = { light: "Light", dark: "Dark", pink: "Pink" };
 type Theme = keyof typeof themes;
 const themeKey = "dw-theme";

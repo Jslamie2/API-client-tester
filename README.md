@@ -1,6 +1,6 @@
 # DashWisely Web API Tester
 
-A browser-based Next.js API client for importing and testing HTTP requests.
+A browser-based React API client for importing and testing HTTP requests.
 
 ## Run on laptop
 
@@ -9,7 +9,36 @@ npm install
 npm run dev
 ```
 
-Set `DW_ALLOWED_USERNAMES` in the project root `.env` to a comma-separated list of approved usernames. Restart Next.js after changes. A missing or empty list blocks access. Keep this variable server-only.
+Set `DW_ALLOWED_USERNAMES` in the project root `.env` to a comma-separated list of approved usernames. Restart the server after changes to `.env` or `server/`. A missing or empty list blocks access. Keep this variable server-only.
+
+For everyday use without live reloading, run `npm run build` once after each code change, then `npm start`. The server uses port 3000, or the next free port. Keep using the same address, because each browser stores its workspace key per address. Set `PORT` to fix the port.
+
+## Project layout
+
+- `src/` is the React app, built with Vite.
+- `server/` is a small Node.js server. It serves the app and the two API routes, and reads and writes the SQLite file.
+- `lib/` holds code shared by both.
+- `tests/` runs with `npm test`.
+
+## Run on another computer
+
+Install [Node.js](https://nodejs.org) 22.18 or newer and Git, then run:
+
+```bash
+git clone https://github.com/Jslamie2/API-client-tester.git
+cd API-client-tester
+npm install
+echo "DW_ALLOWED_USERNAMES=PickAName" > .env
+npm run dev
+```
+
+Replace `PickAName` with a private name of your choice. Separate several names with commas. Open http://localhost:3000 and enter that name to start the first sign-in below. In Windows PowerShell, create `.env` in a text editor instead of using `echo`.
+
+The new computer starts with an empty workspace. Collections, variables and tokens are stored in `data/dashwisely.sqlite`, which is not in Git, so import or enter them again.
+
+## Hosting
+
+Use a computer or server that runs Node.js and keeps its disk, because all data is in one SQLite file. Back up the `data` folder while the app is stopped. Static hosts cannot run the server.
 
 ## First sign-in
 
@@ -51,7 +80,7 @@ Use `{{random_uuid}}` for a new UUID or `{{random_token}}` for a 32-byte random 
 
 ## SQLite storage
 
-Run the app on Node.js 22.13+ or 24 with a persistent, writable project directory. The built-in SQLite module creates `data/dashwisely.sqlite` automatically. No database service, credentials, or extra package is required. For production run `npm run build`, then `npm start`. Static hosting and ephemeral filesystems cannot retain the database.
+Run the app on Node.js 22.18 or newer with a persistent, writable project directory. The built-in SQLite module creates `data/dashwisely.sqlite` automatically. No database service, credentials, or extra package is required. For production run `npm run build`, then `npm start`. Static hosting and ephemeral filesystems cannot retain the database.
 
 The app automatically saves imported collections, environment changes, and every edit to a saved request: name, folder, URL, method, parameters, headers and body. Click a blue variable to edit it. Save, Enter, or clicking outside commits a nonempty value. Cancel or Escape discards the change. Refresh reopens the last selected request or restores an unsaved new draft in the same browser. Opening another request discards that draft, so choose **Add to collection** to keep it. Choosing a different folder moves a saved entry immediately. For a separate request, choose **New endpoint**, select a folder and click **Add to collection**. Pasting cURL into a saved request replaces its contents and keeps its name and folder. Wait for **Saved to SQLite** before closing the page. Each browser profile uses a random workspace key stored in local storage. Clearing site data removes that key. This app is intended for trusted team use.
 

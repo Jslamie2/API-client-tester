@@ -9,19 +9,20 @@ body {
   background: #09090b;
   color: #fafafa;
 }
-/* Pink backgrounds with burgundy text and accents. Values are RGB channels. */
+/* Pink and white with a soft black fade, plus burgundy text and accents.
+   Values are RGB channels. */
 .pink {
-  --surface: 255 241 246;
+  --surface: 255 255 255;
   --bar: 111 22 49;
-  --zinc-50: 252 220 232;
-  --zinc-100: 249 205 221;
+  --zinc-50: 255 236 244;
+  --zinc-100: 255 220 234;
   --zinc-200: 241 180 203;
   --zinc-400: 168 92 122;
-  --zinc-500: 122 56 82;
+  --zinc-500: 88 28 52;
   --zinc-900: 74 14 34;
   --zinc-950: 66 12 31;
-  --slate-50: 255 247 250;
-  --slate-100: 251 217 230;
+  --slate-50: 255 250 252;
+  --slate-100: 255 230 240;
   --slate-200: 241 180 203;
   --slate-400: 168 92 122;
   --slate-500: 122 56 82;
@@ -31,12 +32,28 @@ body {
   --blue-200: 236 160 189;
   --blue-300: 226 128 166;
   --blue-400: 190 60 110;
-  --blue-600: 143 29 68;
-  --blue-700: 120 22 55;
+  --blue-600: 104 14 44;
+  --blue-700: 92 12 38;
 }
 .pink body {
-  background: #fcdce8;
+  background: #ffd3e4;
   color: #420c1f;
+}
+.pink .api-workspace {
+  background:
+    linear-gradient(150deg, transparent 50%, rgb(0 0 0 / 0.42) 100%),
+    linear-gradient(150deg, #fff 0%, #ffc2da 35%, #ff7fb2 100%);
+  background-attachment: fixed;
+}
+/* Let the gradient show through the header, main panel and sidebar. */
+.pink .api-workspace > header {
+  background-color: rgb(255 255 255 / 0.45);
+}
+.pink .api-workspace section.bg-white {
+  background-color: rgb(255 255 255 / 0.45);
+}
+.pink .api-workspace aside {
+  background-color: rgb(255 255 255 / 0.3);
 }
 .pink :is(input, select):focus {
   box-shadow: 0 0 0 3px rgba(143, 29, 68, 0.3);

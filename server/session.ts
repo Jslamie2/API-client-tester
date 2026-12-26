@@ -9,7 +9,7 @@ import {
   lifetime,
   revoke,
   sessionId,
-} from "../../../lib/server.ts";
+} from "./database.ts";
 
 function result(request: Request, id: string) {
   const secure =
@@ -24,6 +24,12 @@ function result(request: Request, id: string) {
   });
 }
 
+export function GET(request: Request) {
+  const timing = activeSession(sessionId(request));
+  return timing
+    ? Response.json(timing, { headers: { "Cache-Control": "no-store" } })
+    : new Response(null, { status: 401 });
+}
 export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return new Response(null, { status: 415 });
