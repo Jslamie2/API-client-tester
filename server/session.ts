@@ -24,8 +24,8 @@ function result(request: Request, id: string) {
   });
 }
 
-export function GET(request: Request) {
-  const timing = activeSession(sessionId(request));
+export async function GET(request: Request) {
+  const timing = await activeSession(sessionId(request));
   return timing
     ? Response.json(timing, { headers: { "Cache-Control": "no-store" } })
     : new Response(null, { status: 401 });
@@ -37,20 +37,20 @@ export async function POST(request: Request) {
   const username =
     typeof body?.username === "string" ? body.username.trim() : "";
   if (body?.confirmed === true && typeof body.setupId === "string") {
-    const id = finishSetup(body.setupId);
+    const id = await finishSetup(body.setupId);
     if (!id) return new Response(null, { status: 409 });
-    revoke(sessionId(request));
+    await revoke(sessionId(request));
     return result(request, id);
   }
   if (username && username.length <= 256) {
-    const owner = ownerForLogin(username);
+    const owner = await ownerForLogin(username);
     if (owner) {
-      revoke(sessionId(request));
-      return result(request, issueSession(owner));
+      await revoke(sessionId(request));
+      return result(request, await issueSession(owner));
     }
-    const setup = startSetup(username);
+    const setup = await startSetup(username);
     if (setup) {
-      revoke(sessionId(request));
+      await revoke(sessionId(request));
       return Response.json(setup, {
         status: 202,
         headers: { "Cache-Control": "no-store" },
@@ -65,14 +65,15 @@ export async function PATCH(request: Request) {
   if (!Number.isSafeInteger(delay) || delay < 0 || !expires)
     return new Response(null, { status: 400 });
   return new Response(null, {
-    status: recordActivity(sessionId(request), expires, delay) ? 204 : 401,
+    status: (await recordActivity(sessionId(request), expires, delay))
+      ? 204 : 401,
   });
 }
-export function DELETE(request: Request) {
+export async function DELETE(request: Request) {
   const expiry = request.headers.get("x-session-expiry");
-  const session = activeSession(sessionId(request));
+  const session = await activeSession(sessionId(request));
   if (expiry && session && session.expires !== Number(expiry))
     return new Response(null, { status: 409 });
-  revoke(sessionId(request));
+  await revoke(sessionId(request));
   return result(request, "");
 }

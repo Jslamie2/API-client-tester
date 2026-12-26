@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import "../server/sqlite.ts";
 import { activeSession, sessionId } from "../server/database.ts";
 import { POST, DELETE, PATCH } from "../server/session.ts";
 import { GET, PUT } from "../server/workspace.ts";
@@ -31,7 +32,7 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
     assert.equal((await login("testera")).status, 403);
     assert.equal((await login("Other")).status, 403);
     assert.equal(
-      GET(new Request("http://localhost/api/workspace")).status,
+      (await GET(new Request("http://localhost/api/workspace"))).status,
       401,
     );
     assert.equal(
@@ -91,22 +92,22 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
           }),
         }),
       );
-    assert.equal(GET(read("")).status, 400);
-    assert.equal(await GET(read()).json(), null);
+    assert.equal((await GET(read(""))).status, 400);
+    assert.equal(await (await GET(read())).json(), null);
     assert.equal((await save(0, "id=1")).status, 204);
     assert.equal((await save(1, "id=2")).status, 204);
     assert.equal((await save(1, "id=stale")).status, 409);
     assert.equal((await save(0, "id=stale")).status, 409);
-    assert.equal(await GET(read(crypto.randomUUID())).json(), null);
+    assert.equal(await (await GET(read(crypto.randomUUID()))).json(), null);
     const reopened = await import("../server/workspace.ts?reopen");
-    assert.deepEqual(await reopened.GET(read()).json(), {
+    assert.deepEqual(await (await reopened.GET(read())).json(), {
       env: "id=2",
       revision: 2,
       paths: [],
       imports: [],
     });
     process.env.DW_ALLOWED_USERNAMES = "TesterB";
-    assert.equal(GET(read()).status, 401);
+    assert.equal((await GET(read())).status, 401);
     process.env.DW_ALLOWED_USERNAMES = "TesterA";
     const now = Date.now;
     const start = now();
@@ -116,7 +117,7 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
       const req = new Request("http://localhost/api/workspace", {
         headers: { cookie: timedCookie, "X-Workspace": key },
       });
-      const { expires } = activeSession(sessionId(req));
+      const { expires } = await activeSession(sessionId(req));
       const touch = () =>
         PATCH(
           new Request("http://localhost/api/session", {
@@ -131,15 +132,15 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
       Date.now = () => start + 9 * 60000;
       assert.equal((await touch()).status, 204);
       Date.now = () => start + 19 * 60000 - 1;
-      assert.equal(GET(req).status, 200);
+      assert.equal((await GET(req)).status, 200);
       Date.now = () => start + 19 * 60000;
-      assert.equal(GET(req).status, 401);
+      assert.equal((await GET(req)).status, 401);
       assert.equal((await touch()).status, 401);
     } finally {
       Date.now = now;
     }
-    DELETE(read());
-    assert.equal(GET(read()).status, 401);
+    await DELETE(read());
+    assert.equal((await GET(read())).status, 401);
   } finally {
     if (original === undefined) delete process.env.DW_ALLOWED_USERNAMES;
     else process.env.DW_ALLOWED_USERNAMES = original;

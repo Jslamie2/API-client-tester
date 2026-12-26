@@ -6,21 +6,22 @@ function workspace(request: Request) {
     ? key
     : null;
 }
-export function GET(request: Request) {
-  if (!activeSession(sessionId(request)))
+export async function GET(request: Request) {
+  if (!(await activeSession(sessionId(request))))
     return new Response(null, { status: 401 });
   const key = workspace(request);
   if (!key) return new Response(null, { status: 400 });
-  const row = database()
-    .prepare("SELECT revision, payload FROM workspaces WHERE id=?")
-    .get(key);
+  const row = await database().get(
+    "SELECT revision, payload FROM workspaces WHERE id=?",
+    key,
+  );
   return Response.json(
     row ? { revision: row.revision, ...JSON.parse(String(row.payload)) } : null,
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }
 export async function PUT(request: Request) {
-  if (!activeSession(sessionId(request)))
+  if (!(await activeSession(sessionId(request))))
     return new Response(null, { status: 401 });
   const key = workspace(request);
   if (
@@ -28,7 +29,7 @@ export async function PUT(request: Request) {
     !request.headers.get("content-type")?.startsWith("application/json")
   )
     return new Response(null, { status: 400 });
-  const limit = 8 * 1024 * 1024;
+  const limit = database().maxWorkspaceBytes;
   if (Number(request.headers.get("content-length")) > limit)
     return new Response(null, { status: 413 });
   const raw = await request.text();
@@ -54,17 +55,18 @@ export async function PUT(request: Request) {
   const payload = JSON.stringify({ env, imports, paths });
   // Reject stale tabs instead of silently overwriting newer edits.
   const db = database();
-  const result =
+  const changes =
     revision === 0
-      ? db
-          .prepare(
-            "INSERT OR IGNORE INTO workspaces(id,revision,payload) VALUES (?,1,?)",
-          )
-          .run(key, payload)
-      : db
-          .prepare(
-            "UPDATE workspaces SET payload=?, revision=revision+1 WHERE id=? AND revision=?",
-          )
-          .run(payload, key, revision);
-  return new Response(null, { status: result.changes ? 204 : 409 });
+      ? await db.run(
+          "INSERT OR IGNORE INTO workspaces(id,revision,payload) VALUES (?,1,?)",
+          key,
+          payload,
+        )
+      : await db.run(
+          "UPDATE workspaces SET payload=?, revision=revision+1 WHERE id=? AND revision=?",
+          payload,
+          key,
+          revision,
+        );
+  return new Response(null, { status: changes ? 204 : 409 });
 }

@@ -6,7 +6,8 @@
     "dev": "node server/index.ts --dev",
     "build": "tsc && vite build",
     "start": "node server/index.ts",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "cloudflare:preview": "npm run build && wrangler dev"
   },
   "dependencies": {
     "lucide-react": "^0.544.0",
@@ -22,10 +23,11 @@
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.9.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
   },
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.19"
   }
 }

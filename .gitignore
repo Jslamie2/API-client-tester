@@ -4,4 +4,6 @@ dist/
 .env*
 !.env.example
 *.tsbuildinfo
-/data/*.sqlite*
+/data/
+.wrangler/
+.dev.vars*

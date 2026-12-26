@@ -6,8 +6,8 @@ import {
 } from "node:http";
 import { extname, join, sep } from "node:path";
 import { Readable } from "node:stream";
-import * as session from "./session.ts";
-import * as workspace from "./workspace.ts";
+import { handleApi } from "./routes.ts";
+import "./sqlite.ts";
 
 const root = join(import.meta.dirname, "..");
 const dev = process.argv.includes("--dev");
@@ -17,18 +17,7 @@ for (const name of [".env.local", ".env"]) {
   if (existsSync(file)) process.loadEnvFile(file);
 }
 
-type Handler = (request: Request) => Response | Promise<Response>;
-const routes: Record<string, Partial<Record<string, Handler>>> = {
-  "/api/session": { ...session },
-  "/api/workspace": { ...workspace },
-};
-
-async function api(
-  handler: Handler,
-  url: URL,
-  req: IncomingMessage,
-  res: ServerResponse,
-) {
+async function api(url: URL, req: IncomingMessage, res: ServerResponse) {
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers))
     if (value !== undefined)
@@ -40,7 +29,7 @@ async function api(
     body: hasBody ? (Readable.toWeb(req) as ReadableStream) : undefined,
     duplex: "half",
   };
-  const response = await handler(new Request(url, init));
+  const response = await handleApi(new Request(url, init));
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));
 }
@@ -92,17 +81,8 @@ const server = createServer(async (req, res) => {
       return;
     }
     const url = new URL(target);
-    if (url.pathname.startsWith("/api/")) {
-      const route = Object.hasOwn(routes, url.pathname)
-        ? routes[url.pathname]
-        : undefined;
-      const handler =
-        route && Object.hasOwn(route, req.method!)
-          ? route[req.method!]
-          : undefined;
-      if (handler) await api(handler, url, req, res);
-      else res.writeHead(route ? 405 : 404).end();
-    } else if (req.method !== "GET" && req.method !== "HEAD")
+    if (url.pathname.startsWith("/api/")) await api(url, req, res);
+    else if (req.method !== "GET" && req.method !== "HEAD")
       res.writeHead(405).end();
     else page(url.pathname, res, req);
   } catch (error) {

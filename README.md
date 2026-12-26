@@ -16,13 +16,13 @@ For everyday use without live reloading, run `npm run build` once after each cod
 ## Project layout
 
 - `src/` is the React app, built with Vite.
-- `server/` is a small Node.js server. It serves the app and the two API routes, and reads and writes the SQLite file.
+- `server/` holds the two API routes, plus a small Node.js server with a SQLite file (`index.ts`, `sqlite.ts`) and a Cloudflare Worker (`worker.ts`).
 - `lib/` holds code shared by both.
 - `tests/` runs with `npm test`.
 
 ## Run on another computer
 
-Install [Node.js](https://nodejs.org) 22.18 or newer and Git, then run:
+Install [Node.js](https://nodejs.org) 22.19 or newer and Git, then run:
 
 ```bash
 git clone https://github.com/Jslamie2/API-client-tester.git
@@ -36,9 +36,17 @@ Replace `PickAName` with a private name of your choice. Separate several names w
 
 The new computer starts with an empty workspace. Collections, variables and tokens are stored in `data/dashwisely.sqlite`, which is not in Git, so import or enter them again.
 
-## Hosting
+## Host on Cloudflare Workers
 
-Use a computer or server that runs Node.js and keeps its disk, because all data is in one SQLite file. Back up the `data` folder while the app is stopped. Static hosts cannot run the server.
+Cloudflare builds and publishes the app from this GitHub repository after each push. Its SQLite database lives in a Durable Object, which Cloudflare creates automatically. It is separate from `data/dashwisely.sqlite` on your computer, and the two do not sync. Use a Worker, not Cloudflare Pages, which cannot run this setup.
+
+1. In the Cloudflare dashboard, open **Workers & Pages**, create an application, and import this repository as a **Worker**.
+2. Name it `dashwisely-api-tester`, to match `wrangler.jsonc`.
+3. Set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
+4. After the first deployment, open the Worker's **Settings > Variables and Secrets**. Add a secret named `DW_ALLOWED_USERNAMES` with a private name that is hard to guess. Nobody can sign in until it is set.
+5. Open the Worker's address and enter that name to start the first sign-in below.
+
+Do not rename or remove `Store` in `wrangler.jsonc`, and do not delete the Worker, or the hosted data is lost. A hosted workspace is limited to 1.9 MB. Add the new address to the CORS allowlist of each API you test. Run `npm run cloudflare:preview` to test the Worker locally with separate data.
 
 ## First sign-in
 
@@ -80,11 +88,11 @@ Use `{{random_uuid}}` for a new UUID or `{{random_token}}` for a 32-byte random 
 
 ## SQLite storage
 
-Run the app on Node.js 22.18 or newer with a persistent, writable project directory. The built-in SQLite module creates `data/dashwisely.sqlite` automatically. No database service, credentials, or extra package is required. For production run `npm run build`, then `npm start`. Static hosting and ephemeral filesystems cannot retain the database.
+Run the app on Node.js 22.19 or newer with a persistent, writable project directory. The built-in SQLite module creates `data/dashwisely.sqlite` automatically. No database service, credentials, or extra package is required. For production run `npm run build`, then `npm start`. Static hosting and ephemeral filesystems cannot retain the database.
 
 The app automatically saves imported collections, environment changes, and every edit to a saved request: name, folder, URL, method, parameters, headers and body. Click a blue variable to edit it. Save, Enter, or clicking outside commits a nonempty value. Cancel or Escape discards the change. Refresh reopens the last selected request or restores an unsaved new draft in the same browser. Opening another request discards that draft, so choose **Add to collection** to keep it. Choosing a different folder moves a saved entry immediately. For a separate request, choose **New endpoint**, select a folder and click **Add to collection**. Pasting cURL into a saved request replaces its contents and keeps its name and folder. Wait for **Saved to SQLite** before closing the page. Each browser profile uses a random workspace key stored in local storage. Clearing site data removes that key. This app is intended for trusted team use.
 
-Existing IndexedDB data migrates on first load. IndexedDB remains a fallback when SQLite is unavailable. If the app reports a browser-only save, reopen it with the server running to retry. A workspace is limited to 8 MiB per SQLite save. Environment values, tokens, headers and bodies are saved as plain text in SQLite and the browser cache, so protect both. Attached files, responses and history are excluded.
+Existing IndexedDB data migrates on first load. IndexedDB remains a fallback when SQLite is unavailable. If the app reports a browser-only save, reopen it with the server running to retry. A workspace is limited to 8 MiB per SQLite save, or 1.9 MB on Cloudflare. Environment values, tokens, headers and bodies are saved as plain text in SQLite and the browser cache, so protect both. Attached files, responses and history are excluded.
 
 ## DashWisely API Client
 
