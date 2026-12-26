@@ -11,7 +11,7 @@ npm run dev
 
 Set `DW_ALLOWED_USERNAMES` in the project root `.env` to a comma-separated list of approved usernames. Restart the server after changes to `.env` or `server/`. A missing or empty list blocks access. Keep this variable server-only.
 
-For everyday use without live reloading, run `npm run build` once after each code change, then `npm start`. The server uses port 3000, or the next free port. Keep using the same address, because each browser stores its workspace key per address. Set `PORT` to fix the port.
+For everyday use without live reloading, run `npm run build` once after each code change, then `npm start`. The server uses port 3000, or the next free port. Set `PORT` to fix the port.
 
 ## Project layout
 
@@ -34,7 +34,7 @@ npm run dev
 
 Replace `PickAName` with a private name of your choice. Separate several names with commas. Open http://localhost:3000 and enter that name to start the first sign-in below. In Windows PowerShell, create `.env` in a text editor instead of using `echo`.
 
-The new computer starts with an empty workspace. Collections, variables and tokens are stored in `data/dashwisely.sqlite`, which is not in Git, so import or enter them again.
+The new computer has its own database and starts with an empty workspace. Collections, variables and tokens are stored in `data/dashwisely.sqlite`, which is not in Git, so import or enter them again.
 
 ## Host on Cloudflare Workers
 
@@ -54,7 +54,7 @@ At http://localhost:3000, enter the original name from the server allowlist. The
 
 Keep initial setup restricted to trusted users. Anyone who knows an unclaimed original name can complete its setup. Each generated username grants access by itself. Use HTTPS outside localhost. Keep the original account names in the server allowlist after setup. Removing one blocks its generated names and sessions. If all five names are lost, an administrator can remove the old account name and provision a new, private initial name in the environment.
 
-The tester and workspace API require an active session. After 10 minutes without interaction, the tester signs out and returns to the welcome page. Activity in any tester tab resets the timer. Background requests do not count. Sessions still end after eight hours. **Home** ends the session. People using the same browser profile share its workspace and local cache. Use separate profiles when needed.
+The tester and workspace API require an active session. After 10 minutes without interaction, the tester signs out and returns to the welcome page. Activity in any tester tab resets the timer. Background requests do not count. Sessions still end after eight hours. **Home** ends the session. Everyone who can sign in shares one workspace.
 
 ## Manage collections
 
@@ -78,7 +78,7 @@ Choose **Edit documentation** in either tab to save an overview, setup steps, ch
 4. Click **Send**. Only HTTP 200 confirms registration. Check the returned device ID. Keep the tester open. Submit a single or simultaneous offer with the same device ID, choose the screenshot files and supply decimal latitude and longitude. Compare the returned job ID with **Notification history**. The panel holds up to 50 messages in this tab. Local tests do not prove backend delivery.
 5. **Reset Browser Subscription** sends an authenticated DELETE to the Web API unsubscribe endpoint with the device ID, then unsubscribes the browser. It keeps the device ID. Reset affects push delivery for this browser origin. Use it before switching VAPID keys. Sending the imported unsubscribe request alone does not unsubscribe the browser.
 
-In documentation, **Try it** uses temporary request and environment edits. Browser permissions, service worker registration, actual subscriptions and requests to the server have real effects.
+In documentation, **Try it** uses temporary request edits. Variable values and the Auth token are saved to the workspace. Browser permissions, service worker registration, actual subscriptions and requests to the server have real effects.
 
 ## Generate client-side IDs
 
@@ -90,9 +90,19 @@ Use `{{random_uuid}}` for a new UUID or `{{random_token}}` for a 32-byte random 
 
 Run the app on Node.js 22.19 or newer with a persistent, writable project directory. The built-in SQLite module creates `data/dashwisely.sqlite` automatically. No database service, credentials, or extra package is required. For production run `npm run build`, then `npm start`. Static hosting and ephemeral filesystems cannot retain the database.
 
-The app automatically saves imported collections, environment changes, and every edit to a saved request: name, folder, URL, method, parameters, headers and body. Click a blue variable to edit it. Save, Enter, or clicking outside commits a nonempty value. Cancel or Escape discards the change. Refresh reopens the last selected request or restores an unsaved new draft in the same browser. Opening another request discards that draft, so choose **Add to collection** to keep it. Choosing a different folder moves a saved entry immediately. For a separate request, choose **New endpoint**, select a folder and click **Add to collection**. Pasting cURL into a saved request replaces its contents and keeps its name and folder. Wait for **Saved to SQLite** before closing the page. Each browser profile uses a random workspace key stored in local storage. Clearing site data removes that key. This app is intended for trusted team use.
+The app automatically saves imported collections, environment changes, and every edit to a saved request: name, folder, URL, method, parameters, headers and body. Click a blue variable to edit it. Save, Enter, or clicking outside commits a nonempty value. Cancel or Escape discards the change. Refresh reopens the last selected request or restores an unsaved new draft in the same browser. Opening another request discards that draft, so choose **Add to collection** to keep it. Choosing a different folder moves a saved entry immediately. For a separate request, choose **New endpoint**, select a folder and click **Add to collection**. Pasting cURL into a saved request replaces its contents and keeps its name and folder. Wait for **Saved to SQLite** before closing the page. See [Shared workspace](#shared-workspace). This app is intended for trusted team use.
 
-Existing IndexedDB data migrates on first load. IndexedDB remains a fallback when SQLite is unavailable. If the app reports a browser-only save, reopen it with the server running to retry. A workspace is limited to 8 MiB per SQLite save, or 1.9 MB on Cloudflare. Environment values, tokens, headers and bodies are saved as plain text in SQLite and the browser cache, so protect both. Attached files, responses and history are excluded.
+### Shared workspace
+
+Everyone who signs in sees and edits the same collections, variables and tokens. The SQLite database is the source of truth. Other people's changes appear within a few seconds while the tab is visible.
+
+- If two people change different things at the same time, both changes are kept. If they change the same field, the last save wins.
+- If one person deletes a request while another edits it, the edited request is kept.
+- The browser stores only edits that have not reached the database yet, the last opened request and an unsaved new draft. If the server is unreachable, edits wait in the browser and are sent when it returns.
+- Workspaces saved by earlier versions are combined the first time someone opens the tester. The originals stay in the database with IDs that start with `old:`.
+- `device_id` is shared too. Browser push replaces the subscription of the last browser that used the same ID.
+
+A workspace is limited to 8 MiB per SQLite save, or 1.9 MB on Cloudflare. Environment values, tokens, headers and bodies are saved as plain text in SQLite, and every signed-in user can read them. Attached files, responses and history are excluded.
 
 ## DashWisely API Client
 

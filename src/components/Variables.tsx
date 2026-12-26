@@ -283,7 +283,6 @@ export function GenerateButton({ onClick }: { onClick: () => void }) {
 
 export function VariableDialog({
   generated,
-  temporary,
   name: original,
   options,
   rename,
@@ -296,7 +295,6 @@ export function VariableDialog({
   env: string;
   rename?: Rename;
   generated?: string;
-  temporary?: boolean;
   options: string[];
   save: (key: string, value: string) => void;
   close: (saved: boolean) => void;
@@ -312,10 +310,16 @@ export function VariableDialog({
   const saveImage = name === "image_base64" ? upload : undefined;
   const values = environmentValues(env);
   const secret = isTokenVariable(name);
+  const [reveal, setReveal] = useState(false);
+  // Older versions stored {{token}} in place of a missing value.
+  const stored = values.get(name) ?? "";
+  const saved = secret && stored === "{{token}}" ? "" : stored;
   useLayoutEffect(() => {
     const dialog = panel.current!;
     dialog.showModal();
     input.current?.focus();
+    // Pasting replaces a saved token.
+    if (secret) input.current?.select();
     return () => dialog.close();
   }, []);
   function commit() {
@@ -369,18 +373,16 @@ export function VariableDialog({
             aria-label={"Value for " + name}
             autoComplete="off"
             spellCheck={false}
-            type={saveImage ? "file" : secret ? "password" : "text"}
+            type={saveImage ? "file" : secret && !reveal ? "password" : "text"}
             accept={saveImage ? "image/*" : undefined}
             defaultValue={
               saveImage
                 ? undefined
-                : (generated ?? (secret ? "" : (values.get(name) ?? "")))
+                : (generated ?? saved)
             }
             placeholder={
               secret
-                ? values.get(name)
-                  ? "Saved · paste to replace"
-                  : "Paste token"
+                ? "Paste token"
                 : /url$/i.test(name)
                   ? "https://api.example.com"
                   : "Enter value"
@@ -407,16 +409,21 @@ export function VariableDialog({
               {preview === name && values.get(name)
                 ? "Save replaces the existing value. "
                 : ""}
-              {temporary
-                ? "Changes stay in this test tab."
-                : "Save to reuse this value across requests."}
+              Save to reuse this value across requests.
             </p>
           </div>
         )}
-        {secret && !temporary && (
+        {secret && (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {name === "token" ? "Shared with the Auth tab. " : ""}Saved with
-            your workspace as plain text.
+            {name === "token" ? "Shared with the Auth tab. " : ""}Saved as
+            plain text and visible to everyone who can sign in.{" "}
+            <button
+              type="button"
+              className="font-semibold text-blue-600 dark:text-blue-400"
+              onClick={() => setReveal(!reveal)}
+            >
+              {reveal ? "Hide value" : "Show value"}
+            </button>
           </p>
         )}
         <div className="flex items-center justify-end gap-4">

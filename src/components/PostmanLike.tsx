@@ -144,8 +144,8 @@ export default function PostmanLike({
     setPending(key ? [key] : []);
   }
   const {
-    env: storedEnv,
-    setEnv: storeEnv,
+    env,
+    setEnv,
     imports,
     setImports,
     paths,
@@ -154,15 +154,8 @@ export default function PostmanLike({
     status,
     externalChange,
   } = useWorkspace(legacyEnvironment);
-  const [testEnv, setTestEnv] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
-  const env = docs ? (testEnv ?? storedEnv) : storedEnv;
-  const setEnv: typeof storeEnv = docs
-    ? (next) =>
-        setTestEnv((prev) =>
-          typeof next === "function" ? next(prev ?? storedEnv) : next,
-        )
-    : storeEnv;
+  const [showToken, setShowToken] = useState(false);
   const token = savedToken(env);
   function setToken(value: string) {
     setEnv((prev) =>
@@ -192,8 +185,8 @@ export default function PostmanLike({
     if (!docs) change({ documentation });
     else
       setImports((rows) =>
-        rows.map((row, i) =>
-          i === selectedIndex ? { ...row, documentation } : row,
+        rows.map((row) =>
+          row.id === selected?.id ? { ...row, documentation } : row,
         ),
       );
   }
@@ -246,6 +239,7 @@ export default function PostmanLike({
   // Remember the selected row separately from
   // the workspace so changing tabs does not create a SQLite revision.
   const restored = useRef(false);
+  const opened = useRef<Draft | undefined>(undefined);
   useLayoutEffect(() => {
     if (!ready) return;
     if (docs) {
@@ -265,8 +259,11 @@ export default function PostmanLike({
       restored.current = true;
       try {
         const last = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-        const row = imports[last?.index];
-        if (row && !isStandalone(row)) load(row, last.index);
+        const at = last?.id
+          ? imports.findIndex((row) => row.id === last.id)
+          : (last?.index ?? -1);
+        const row = imports[at];
+        if (row && !isStandalone(row)) load(row, at);
         else if (last?.index === -1) {
           // Older versions stored only the URL, method and folder.
           const draft = last.draft ?? last;
@@ -281,21 +278,36 @@ export default function PostmanLike({
       return;
     }
     const index = selectedIndex;
-    const state = index >= 0 ? { index } : { index, draft: d };
+    const state =
+      index >= 0 ? { index, id: imports[index]?.id } : { index, draft: d };
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {}
   }, [ready, selectedIndex, d]);
 
   useLayoutEffect(() => {
-    if (!externalChange || selectedIndex < 0) return;
+    // Someone else changed the list. Follow the open request by its ID.
+    const open = opened.current;
+    if (!externalChange || !open) return;
+    const index = imports.findIndex((row) => row.id === open.id);
+    const row = imports[index];
     if (docs) {
-      if (selected) selectDoc(selectedIndex);
-      else
+      if (!row || !inCollection(row, docs.collection))
         selectDoc(imports.findIndex((r) => inCollection(r, docs.collection)));
-    } else if (selected) setDraft(selected);
-    else load(newRequest(), -1);
+      else if (JSON.stringify(row) !== JSON.stringify(open)) selectDoc(index);
+      else select(index);
+    } else if (!row) {
+      load(newRequest(), -1);
+      notify("Someone else deleted the request you had open.");
+    } else {
+      select(index);
+      if (JSON.stringify(row) !== JSON.stringify(open)) setDraft(row);
+    }
   }, [externalChange]);
+  // Runs after the effect above, so that one still sees the previous request.
+  useLayoutEffect(() => {
+    opened.current = imports[selectedIndex];
+  }, [imports, selectedIndex]);
   function addEndpoint(folder: string) {
     load(newRequest("", "", folder), -1);
     setTab("Params");
@@ -350,6 +362,7 @@ export default function PostmanLike({
   function saveRequest() {
     const saved = {
       ...d,
+      id: selected?.id,
       name: d.name.trim() || selected?.name || d.url,
       folder: d.folder || defaultFolder,
     };
@@ -357,7 +370,7 @@ export default function PostmanLike({
     if (selectedIndex >= 0) {
       if (selected && selected.folder !== saved.folder) setPaths(folders);
       setImports((rows) =>
-        rows.map((row, index) => (index === selectedIndex ? saved : row)),
+        rows.map((row) => (row.id === saved.id ? saved : row)),
       );
     } else {
       // Only an explicit Add to collection can append a new row.
@@ -404,6 +417,7 @@ export default function PostmanLike({
     if (docs || !selected) return;
     const saved = {
       ...next,
+      id: selected.id,
       // Keep the last name while the field is empty.
       name: next.name.trim() ? next.name : selected.name,
       folder: next.folder || selected.folder,
@@ -411,7 +425,7 @@ export default function PostmanLike({
     // Keep the old folder listed when its last request moves out.
     if (saved.folder !== selected.folder) setPaths(folders);
     setImports((rows) =>
-      rows.map((row, index) => (index === selectedIndex ? saved : row)),
+      rows.map((row) => (row.id === saved.id ? saved : row)),
     );
   }
   async function importFiles(files: File[]) {
@@ -673,7 +687,6 @@ export default function PostmanLike({
           key={variable}
           name={variable}
           generated={generated}
-          temporary={!!docs}
           env={push.sendEnv}
           rename={rename}
           options={rename ? variableNames(env, [d, ...imports]) : []}
@@ -960,7 +973,6 @@ export default function PostmanLike({
                       onClick={() => {
                         if (selected)
                           load(exampleRequest(selected), selectedIndex);
-                        setTestEnv(null);
                       }}
                     >
                       Reset test inputs
@@ -1125,7 +1137,7 @@ export default function PostmanLike({
                         <label className="block">
                           Bearer token
                           <input
-                            type="password"
+                            type={showToken ? "text" : "password"}
                             autoComplete="off"
                             spellCheck={false}
                             className={field + " mt-2 w-full"}
@@ -1139,10 +1151,16 @@ export default function PostmanLike({
                             {authVariable === "access_token"
                               ? "This is the fallback token. A saved access_token takes precedence for this request."
                               : "Applies to requests without an Authorization header."}{" "}
-                            {docs
-                              ? "Changes apply only to this test tab."
-                              : "Saved with your workspace as plain text."}
+                            Saved as plain text and visible to everyone who can sign in.
                           </p>
+                          {token && (
+                            <button
+                              className={link}
+                              onClick={() => setShowToken(!showToken)}
+                            >
+                              {showToken ? "Hide token" : "Show token"}
+                            </button>
+                          )}
                           {token && (
                             <button
                               className={link}

@@ -4,11 +4,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "../server/sqlite.ts";
-import { activeSession, sessionId } from "../server/database.ts";
+import { activeSession, database, sessionId } from "../server/database.ts";
 import { POST, DELETE, PATCH } from "../server/session.ts";
 import { GET, PUT } from "../server/workspace.ts";
+import { newRequest } from "../lib/client.ts";
 
-test("SQLite restores saved data, isolates workspaces and rejects stale updates", async () => {
+test("SQLite restores saved data, shares one workspace and rejects stale updates", async () => {
   const cwd = process.cwd();
   const folder = mkdtempSync(join(tmpdir(), "dw-sqlite-"));
   const original = process.env.DW_ALLOWED_USERNAMES;
@@ -16,7 +17,6 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
   process.env.DW_DATA_DIR = folder;
   process.chdir(folder);
   try {
-    const key = crypto.randomUUID();
     const login = (username) =>
       POST(
         new Request("http://localhost/api/session", {
@@ -72,17 +72,17 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
     for (const alias of names) assert.equal((await login(alias)).status, 204);
     const session = await login(names[0]);
     const cookie = session.headers.get("set-cookie").split(";")[0];
-    const read = (id = key) =>
+    const read = (headers = {}, as = cookie) =>
       new Request("http://localhost/api/workspace", {
-        headers: { cookie, "X-Workspace": id },
+        headers: { cookie: as, "X-Workspace-Version": "2", ...headers },
       });
-    const save = (revision, env) =>
+    const save = (revision, env, as = cookie) =>
       PUT(
         new Request("http://localhost/api/workspace", {
           method: "PUT",
           headers: {
-            cookie,
-            "X-Workspace": key,
+            cookie: as,
+            "X-Workspace-Version": "2",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -94,13 +94,18 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
           }),
         }),
       );
-    assert.equal((await GET(read(""))).status, 400);
+    // Pages from before the shared workspace must reload first.
+    assert.equal(
+      (await GET(read({ "X-Workspace-Version": "" }))).status,
+      401,
+    );
     assert.equal(await (await GET(read())).json(), null);
     assert.equal((await save(0, "id=1")).status, 204);
     assert.equal((await save(1, "id=2")).status, 204);
     assert.equal((await save(1, "id=stale")).status, 409);
     assert.equal((await save(0, "id=stale")).status, 409);
-    assert.equal(await (await GET(read(crypto.randomUUID()))).json(), null);
+    assert.equal((await GET(read({ "X-Revision": "2" }))).status, 204);
+    assert.equal((await GET(read({ "X-Revision": "1" }))).status, 200);
     const reopened = await import("../server/workspace.ts?reopen");
     assert.deepEqual(await (await reopened.GET(read())).json(), {
       env: "id=2",
@@ -108,8 +113,42 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
       paths: [],
       imports: [],
     });
+    // A second person sees the same data, and their change reaches the first.
+    const setup = await other.json();
+    assert.equal((await activate(setup.setupId)).status, 204);
+    const second = (await login(setup.names[0])).headers
+      .get("set-cookie")
+      .split(";")[0];
+    assert.equal((await (await GET(read({}, second))).json()).env, "id=2");
+    assert.equal((await save(2, "id=3", second)).status, 204);
+    assert.equal((await save(2, "id=stale")).status, 409);
+    assert.equal((await (await GET(read())).json()).env, "id=3");
+    // Separate workspaces from earlier versions are combined, originals kept.
+    const row = (name) => ({ ...newRequest(name, "https://a.test/" + name, "T") });
+    const insert = (id, revision, value) =>
+      database().run(
+        "INSERT INTO workspaces(id,revision,payload) VALUES (?,?,?)",
+        id,
+        revision,
+        JSON.stringify(value),
+      );
+    await insert("one", 9, { env: "id=9\ntoken=t", imports: [row("a"), row("b")] });
+    await insert("two", 4, { env: "extra=1", imports: [row("b"), row("c")], paths: ["T"] });
+    const [combined, again] = await Promise.all(
+      [cookie, second].map(async (as) => (await GET(read({}, as))).json()),
+    );
+    assert.deepEqual(combined, again);
+    assert.deepEqual(combined.env.split("\n").sort(), ["extra=1", "id=3", "token=t"]);
+    assert.deepEqual(combined.imports.map((r) => r.name), ["a", "b", "c"]);
+    assert.equal(new Set(combined.imports.map((r) => r.id)).size, 3);
+    assert.ok(combined.imports.every((r) => r.id));
+    assert.equal(
+      (await database().get("SELECT count(*) n FROM workspaces WHERE id LIKE 'old:%'")).n,
+      2,
+    );
     process.env.DW_ALLOWED_USERNAMES = "TesterB";
     assert.equal((await GET(read())).status, 401);
+    assert.equal((await GET(read({}, second))).status, 200);
     process.env.DW_ALLOWED_USERNAMES = "TesterA";
     const now = Date.now;
     const start = now();
@@ -117,7 +156,7 @@ test("SQLite restores saved data, isolates workspaces and rejects stale updates"
       const timed = await login(names[1]);
       const timedCookie = timed.headers.get("set-cookie").split(";")[0];
       const req = new Request("http://localhost/api/workspace", {
-        headers: { cookie: timedCookie, "X-Workspace": key },
+        headers: { cookie: timedCookie, "X-Workspace-Version": "2" },
       });
       const { expires } = await activeSession(sessionId(req));
       const touch = () =>

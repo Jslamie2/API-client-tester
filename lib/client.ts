@@ -16,6 +16,8 @@ export type Pair = {
 };
 export type Uploads = Record<string, File | undefined>;
 export type Draft = {
+  // Set when the request is saved to the workspace.
+  id?: string;
   documentation?: Partial<import("./documentation").Guide>;
   name: string;
   folder: string;

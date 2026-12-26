@@ -111,7 +111,6 @@ if (dev) {
   page = (_, res, req) => vite.middlewares(req, res);
 } else page = builtFiles();
 
-// Browsers keep the workspace key per address, so the port must stay the same.
 const wanted = Number(process.env.PORT) || 3000;
 let port = wanted;
 server.on("error", (error: NodeJS.ErrnoException) => {
